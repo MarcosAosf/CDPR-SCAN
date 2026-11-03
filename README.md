@@ -1,204 +1,158 @@
-# CDPR — Cisco Discovery Protocol Reporter
+# CDPR-SCAN — Cisco Discovery Protocol Reporter
 ## MonkeyMental Development Group | v2.4.0
-**Feito por Marcos Aosf — Versao 1.0 cdpr Windows**
+**Desenvolvido e mantido por Marcos Aosf — Versão Windows CLI & Interactive**
 
-CDPR é um aplicativo de terminal que informa em qual **switch e porta** seu dispositivo está conectado, escutando pacotes do Protocolo de Descoberta Cisco (CDP) e LLDP 802.1AB na sua interface de rede.
+[![Python 3.8+](https://img.shields.io/badge/Python-3.8%2B-blue.svg)](https://python.org)
+[![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux-brightgreen.svg)]()
+[![License](https://img.shields.io/badge/License-MIT-orange.svg)]()
+
+O **CDPR-SCAN** é um utilitário avançado para terminal que identifica rapidamente em qual **switch, porta e VLAN** o seu dispositivo está fisicamente conectado, capturando e decodificando pacotes **CDP** (Cisco Discovery Protocol) e **LLDP** (802.1AB) diretamente na placa de rede.
 
 ---
 
-## O que é o CDPR?
+## 🚀 Novidades & Funcionalidades da Versão Atual
 
-O CDPR (Cisco Discovery Protocol Reporter) é uma ferramenta usada por administradores de rede e equipes de operações para identificar rapidamente a qual switch e porta um dispositivo está fisicamente conectado.
+- **Execução Automática com Duplo-Clique (`cdpr.bat`)**:
+  - **Elevação Automática (UAC)**: Solicita permissões de Administrador automaticamente se necessário (essencial para captura raw com Npcap/Scapy).
+  - **Modo Interativo Automático (`-i`)**: Ao abrir com duplo clique sem parâmetros, lista as interfaces e permite escolher a porta pelo teclado.
+  - **Uso como CLI**: Suporta passagem direta de parâmetros no prompt (ex: `cdpr.bat -d Ethernet -v`).
+- **Captura Híbrida Inteligente**: Captura pacotes reais via Scapy/Npcap ou faz fallback transparente para simulação demonstrativa se não houver driver de captura instalado.
+- **Interface Terminal Rica**: Construída com a biblioteca `rich`, incluindo tabelas coloridas, progresso visual e suporte nativo a UTF-8 no Windows.
+- **Relatórios & Exportação**: Suporte a exportação dos dados dos vizinhos em formato JSON (`-e`) ou envio via HTTP POST para servidores REST/SOC (`-r`).
 
-**Equivalente ao comando Ubuntu:**
+---
+
+## ⚡ Como Rodar o Projeto
+
+### Método 1: Duplo-Clique Rápido (Recomendado no Windows)
+Basta dar **duplo clique no arquivo `cdpr.bat`**:
+1. O script solicitará elevação de Administrador (UAC) caso não esteja elevado.
+2. O modo interativo (`-i`) será iniciado automaticamente, listando suas placas de rede (Ethernet, Wi-Fi, etc.).
+3. Digite o número da interface desejada e pressione Enter.
+4. O programa escutará os anúncios do switch e exibirá os dados formatados na tela.
+
+---
+
+### Método 2: Via Linha de Comando (Prompt / PowerShell / Terminal)
+Abra o prompt no diretório do projeto e utilize:
+
+```bat
+:: Modo interativo (menu de seleção)
+cdpr.bat
+
+:: Captura direta na placa cabeada (Ethernet)
+cdpr.bat -d Ethernet
+
+:: Modo detalhado (exibe todos os TLVs, modelo do switch, IP, software IOS e VLAN nativa)
+cdpr.bat -d Ethernet -v
+
+:: Modo contínuo (não encerra no primeiro pacote) com timeout de 120 segundos
+cdpr.bat -d Ethernet -v -c -t 120
+
+:: Modo simulação (demonstração sem necessidade de switch físico ou Npcap)
+cdpr.bat --demo -v -c
+
+:: Listar apenas as placas de rede identificadas
+cdpr.bat -l
+```
+
+*(Se estiver executando diretamente com Python: `py cdpr.py -d Ethernet -v`)*
+
+---
+
+## 📥 Instalação & Pré-requisitos
+
+### Pré-requisitos:
+1. **Python 3.8+** instalado (certifique-se de marcar a opção *"Add Python to PATH"* durante a instalação).
+2. **Npcap** instalado no Windows (obrigatório para captura real de pacotes Ethernet camada 2).
+
+### Instalação Automatizada (Windows):
+1. **Instalação Geral**: Execute `install.bat`.
+   - Detecta o Python.
+   - Baixa e instala o Npcap 1.88 automaticamente.
+   - Instala as dependências pip (`requirements.txt`).
+2. **Instalar Apenas o Npcap**: Caso já tenha o Python e as dependências, execute `instalar_npcap.bat` (ou `instalar_npcap.ps1`).
+
+### Instalação Manual via Pip:
 ```bash
-sudo cdpr -d enp0s25
+pip install -r requirements.txt
 ```
-**No Windows com este programa:**
-```
-cdpr -d Ethernet
-```
+*Dependências instaladas:*
+- `rich>=13.0.0` (Interface e tabelas visuais no terminal)
+- `scapy>=2.5.0` (Captura e dissecação de pacotes L2)
+- `netifaces-plus>=0.11.0` (Detecção de placas de rede e endereçamento)
+- `requests>=2.28.0` (Envio opcional de telemetria a servidores externos)
 
 ---
 
-## Instalacao
+## 🛠️ Opções do Comando (CLI Flags)
 
-### Windows (recomendado)
-
-**Passo 1** — Instale o Python 3 em [https://python.org/downloads](https://python.org/downloads)
-> Marque a opcao **"Add Python to PATH"** durante a instalacao
-
-**Passo 2** — Clique duas vezes em `install.bat`
-> O instalador faz tudo automaticamente:
-> - Detecta o Python instalado
-> - Baixa e instala o **Npcap 1.88** (necessario para captura real)
-> - Instala todos os pacotes Python
-> - Cria o launcher `cdpr.bat`
-
-**Passo 3 (opcional)** — Instalar Npcap separadamente:
-> Clique duas vezes em `instalar_npcap.bat`
-
-### Manual (qualquer sistema)
-```bash
-py -m pip install rich scapy netifaces-plus requests
-```
-
-Para **captura real de pacotes no Windows**, instale o [Npcap](https://npcap.com).
-No **Linux**, execute com `sudo` ou configure as capabilities do binario.
-
----
-
-## Uso
-
-```
-cdpr [OPCOES]
-```
-
-### Opcoes disponiveis
-
-| Opcao | Descricao |
-|-------|-----------|
-| `-h` | Exibir ajuda completa |
-| `-l` | Listar todas as interfaces de rede disponiveis |
-| `-i` | Interativo — selecionar interface pelo menu |
-| `-d INTERFACE` | Especificar interface (ex: `Ethernet`, `Wi-Fi`, `eth0`) |
-| `-v` | Verbose — decodifica todos os TLVs CDP conhecidos |
-| `-vv` | Extra verbose — TLVs conhecidos e desconhecidos |
-| `-q` | Silencioso — saida legivel por maquina (`switch:porta`) |
-| `-c` | Continuo — nao para apos o primeiro pacote |
-| `-s` | Silent — suprime o pacote de trigger inicial |
-| `-o` | Somente CDP |
-| `-a` | Somente LLDP 802.1AB |
-| `-t SEGUNDOS` | Timeout em segundos (padrao: 60) |
-| `-n N` | Parar apos N pacotes recebidos |
-| `-r URL` | Enviar dados a um servidor (HTTP POST JSON) |
-| `-u USUARIO` | Usuario para autenticacao no servidor |
-| `-p SENHA` | Senha para autenticacao no servidor |
-| `-e ARQUIVO` | Exportar dados capturados para arquivo JSON |
-| `--demo` | Modo demo/simulacao (sem Npcap necessario) |
-| `--version` | Exibir versao |
-
----
-
-## Exemplos de uso
-
-```bash
-# Listar interfaces de rede
-cdpr -l
-
-# Comando principal — ver em qual switch e porta este dispositivo esta
-cdpr -d Ethernet
-
-# Verbose — exibir todos os campos CDP decodificados
-cdpr -d Ethernet -v
-
-# Extra verbose com captura continua por 2 minutos
-cdpr -d Ethernet -vv -c -t 120
-
-# Captura continua ate pressionar Ctrl+C
-cdpr -d Ethernet -c
-
-# Somente LLDP
-cdpr -d Ethernet -a
-
-# Somente CDP
-cdpr -d Ethernet -o
-
-# Saida compacta legivel por maquina (switch:porta)
-cdpr -d Ethernet -q
-
-# Reportar dados a um servidor
-cdpr -d Ethernet -c -r http://meuservidor/api/cdpr
-
-# Exportar resultados para JSON
-cdpr -d Ethernet -v -e resultados.json
-
-# Modo demo sem hardware (sem Npcap necessario)
-cdpr --demo -v -c -t 30
-
-# Selecao interativa de interface
-cdpr -i -v -c
-```
-
----
-
-## Equivalencias Linux / Windows
-
-| Linux / Ubuntu | Windows |
+| Parâmetro | Descrição |
 |---|---|
-| `sudo cdpr -d enp0s25` | `cdpr -d Ethernet` |
-| `sudo cdpr -d enp0s25 -v` | `cdpr -d Ethernet -v` |
-| `sudo cdpr -d enp0s25 -vv` | `cdpr -d Ethernet -vv` |
-| `sudo cdpr -d enp0s25 -c` | `cdpr -d Ethernet -c` |
-| `sudo cdpr -d enp0s25 -a` | `cdpr -d Ethernet -a` |
+| `-i` | **Modo Interativo** — exibe menu para escolher a placa de rede |
+| `-d <IFACE>` | Define a interface de rede manualmente (ex: `Ethernet`, `Wi-Fi`) |
+| `-l` | Lista as placas de rede disponíveis com seus respectivos IPs e MACs |
+| `-v` | **Verbose** — decodifica e exibe todos os TLVs CDP conhecidos |
+| `-vv` | **Extra Verbose** — inclui TLVs proprietários e desconhecidos |
+| `-c` | **Contínuo** — mantém a escuta ativa em tempo real (até Ctrl+C) |
+| `-q` | **Silencioso / Machine-readable** — formato limpo `hostname:porta` |
+| `-o` | Filtra e escuta **apenas CDP** (Cisco Discovery Protocol) |
+| `-a` | Filtra e escuta **apenas LLDP** (IEEE 802.1AB) |
+| `-t <SEG>` | Tempo limite de escuta em segundos (padrão: 60) |
+| `-n <QTD>` | Interrompe após capturar N pacotes |
+| `-e <ARQ>` | Exporta o resultado da captura em formato JSON |
+| `-r <URL>` | Envia relatório via HTTP POST para endpoint REST |
+| `--demo` | Ativa ambiente de simulação com equipamentos Cisco virtuais |
+| `-h`, `--help` | Exibe a tela de ajuda completa |
 
 ---
 
-## Campos CDP decodificados (modo verbose)
+## 📋 Informações Decodificadas pelo Scanner
 
-- Device ID (identificador do dispositivo)
-- Endereco IP
-- Port ID (porta do switch)
-- Capacidades (Router, Switch, Host, VoIP Phone, etc.)
-- Versao do Software
-- Plataforma / Modelo
-- VLAN Nativa
-- Duplex (Full / Half)
-- Dominio VTP
-- MTU
-- Consumo de Energia (PoE)
-- Endereco de Gerenciamento
-- Nome do Sistema
+Quando executado no modo verbose (`-v`), o **CDPR-SCAN** extrai e organiza:
+- 🏷️ **Device ID / Hostname** do switch
+- 🌐 **Endereço IPv4 / IPv6 de Gerenciamento**
+- 🔌 **Port ID** (ex: `GigabitEthernet1/0/24`, `TenGigabitEthernet0/1`)
+- ⚙️ **Capacidades do Equipamento** (Router, Switch, Bridge, VoIP, etc.)
+- 💻 **Plataforma / Modelo de Hardware** (ex: `Cisco Catalyst WS-C2960X-48FPS-L`)
+- 📦 **Versão do Software Cisco IOS**
+- 🏷️ **VLAN Nativa** e domínio VTP
+- ⚡ **Consumo de Energia PoE** (em mW) e tamanho de MTU
+- 🔄 **Modo Duplex** (Full Duplex / Half Duplex)
 
 ---
 
-## Requisitos
+## 📂 Estrutura de Arquivos
 
-| Componente | Obrigatorio | Funcao |
-|---|---|---|
-| Python 3.8+ | Sim | Executar o aplicativo |
-| `rich` | Sim | Interface visual do terminal |
-| `scapy` | Para captura real | Captura de pacotes de rede |
-| `netifaces-plus` | Recomendado | Detectar interfaces e IPs |
-| `requests` | Opcional | Enviar dados a servidor |
-| Npcap (Windows) | Para captura real | Acesso a camada Ethernet |
-| sudo / setcap (Linux) | Para captura real | Permissao para captura raw |
-
----
-
-## Arquivos do projeto
-
-| Arquivo | Descricao |
-|---|---|
-| `cdpr.py` | Aplicativo principal |
-| `cdpr.bat` | Launcher — executa `cdpr` no terminal |
-| `install.bat` | Instalador completo (Python + Npcap + pacotes) |
-| `instalar_npcap.bat` | Instala somente o Npcap |
-| `instalar_npcap.ps1` | Script PowerShell de download do Npcap |
-| `requirements.txt` | Lista de dependencias pip |
-| `README.md` | Esta documentacao |
+```text
+CDPR-SCAN/
+├── cdpr.bat            # Launcher automático Windows com elevação UAC e modo interativo
+├── cdpr.py             # Script principal com engine de captura L2 e renderizador Rich
+├── install.bat         # Instalador completo (Python + Npcap + bibliotecas)
+├── instalar_npcap.bat  # Atalho para instalação assistida do Npcap
+├── instalar_npcap.ps1  # Script PowerShell de download e setup do Npcap 1.88
+├── requirements.txt    # Dependências Python (rich, scapy, netifaces-plus, requests)
+└── README.md           # Documentação técnica do projeto
+```
 
 ---
 
-## Dicas importantes
+## 💡 Dicas de Troubleshooting
 
-> **Captura real requer privilegios elevados.**
-> Abra o CMD como **Administrador** (botao direito → "Executar como administrador") para que o Npcap consiga acessar a placa de rede.
+> **Acesso Negado / Permissão de Rede:**
+> A captura de pacotes em camada 2 via Npcap requer privilégios elevados. O `cdpr.bat` já gerencia isso automaticamente solicitando elevação de Administrador.
 
-> **CDP anuncia a cada 60 segundos.**
-> Se nao receber pacotes em 30s, aguarde mais ou use `-c` (continuo) com timeout maior: `cdpr -d Ethernet -c -t 120`
-
-> **Nao ha switch Cisco na rede?**
-> Use o modo demo para testar o programa: `cdpr --demo -v -c`
-
----
-
-## Sobre o MonkeyMental
-
-O MonkeyMental é um grupo de desenvolvimento dedicado a facilitar a vida de administradores de sistemas, equipes de operacoes e engenheiros de redes. Desenvolvemos utilitários em nosso proprio tempo livre.
-
-Se voce achar este software util e quiser apoiar os custos de desenvolvimento e hospedagem, considere fazer uma doacao.
+> **Intervalo de Anúncios CDP:**
+> Por padrão em redes Cisco, os pacotes CDP são transmitidos a cada **60 segundos**. Caso a tela aguarde pacotes, aguarde até 1 minuto ou utilize o modo contínuo com timeout ampliado:
+> ```bat
+> cdpr.bat -d Ethernet -c -t 120
+> ```
 
 ---
 
-*CDPR — Feito por Marcos Aosf | MonkeyMental Development Group | Versao 1.0 cdpr Windows*
+## 👤 Autor
+
+**Marcos Aosf**  
+- GitHub: [@MarcosAosf](https://github.com/MarcosAosf)  
+- Portfólio: [cyberaosf](https://marcosaosf.github.io/cyberaosf/)  
+- Projeto desenvolvido pelo grupo de desenvolvimento **MonkeyMental**.
